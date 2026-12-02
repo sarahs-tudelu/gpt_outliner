@@ -1,0 +1,61 @@
+model_family: elevation_v2
+task: detect
+format: ultralytics_yolo
+version: 11
+checkpoint_loading: remap_by_class_name
+retired_classes: [pin_connection, moment_connection, datum_flag, fascia_band]
+nc: 14
+names:
+  0: canopy-deck
+  1: hangar-rod
+  2: bolt-connection
+  3: post
+  4: strut
+  5: base_plate
+  6: grade_line
+  7: downspout
+  8: mech_hanger_rod
+  9: keynote_tag
+  10: slat_array
+  11: wall_attachment_section
+  12: grid_bubble
+  13: callout_bubble
+immutable_indices: [0, 1, 2, 3, 4, 5, 6, 7, 8]
+aliases:
+  hanger-rod: hangar-rod
+  canopy_deck: canopy-deck
+  bolt_connection: bolt-connection
+deprecated_classes:
+  pin_connection: wall_attachment_section
+  moment_connection: wall_attachment_section
+legacy_class_ids:
+  keynote_tag: [11, 12]
+  slat_array: [12, 13]
+  wall_attachment_section: [9, 10, 13, 14]
+  grid_bubble: [15, 16]
+  callout_bubble: [16, 17]
+definitions:
+  grid_bubble: >-
+    Enclosed grid-axis identifier attached to a structural registration line;
+    label separately from reference tags. No canopy discovery weight.
+  callout_bubble: >-
+    Detail, section or elevation reference marker including its reference
+    enclosure; exclude its long leader line. Not a keynote tag.
+  bolt-connection: >-
+    Clevis, pin, bolt, or anchor hardware at either end of a structural hanger rod;
+    reserved for rod-hung canopies.
+  pin_connection: >-
+    Deprecated compatibility class. Existing annotations are remapped to
+    wall_attachment_section; do not create new pin_connection boxes.
+  moment_connection: >-
+    Deprecated compatibility class. Existing annotations are remapped to
+    wall_attachment_section; do not create new moment_connection boxes.
+  keynote_tag: >-
+    Any small enclosed reference glyph containing short alphanumerics, excluding
+    grid bubbles and detail/section callout bubbles.
+  slat_array: >-
+    One contiguous periodic array of at least four parallel pergola rafters,
+    trellis slats, or louver blades.
+  wall_attachment_section: >-
+    In a section or detail, one canopy-to-wall attachment cluster: the canopy-member
+    end, its light/pinned or heavy/moment hardware, and the wall layers crossed.

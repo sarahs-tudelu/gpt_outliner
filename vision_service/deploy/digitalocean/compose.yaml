@@ -1,0 +1,65 @@
+name: canopy-outliner
+
+x-canopy-environment: &canopy-environment
+  CANOPY_STORAGE_BACKEND: local
+  CANOPY_STATE_BACKEND: file
+  CANOPY_QUEUE_BACKEND: local
+  CANOPY_DATA_DIR: /data
+  CANOPY_RUN_INLINE: "false"
+  CANOPY_SAM3_ENABLED: "false"
+  CANOPY_YOLO_ENABLED: "true"
+  CANOPY_YOLO_REMOTE_ENABLED: "false"
+  CANOPY_RUNPOD_SERVERLESS_ENABLED: "true"
+  CANOPY_RUNPOD_MODEL_CATALOG_ENABLED: "true"
+  CANOPY_RUNPOD_REQUIRE_CUDA: "true"
+
+services:
+  api:
+    image: canopy-outliner-api:${CANOPY_IMAGE_TAG:-local}
+    build:
+      context: ../../backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment: *canopy-environment
+    volumes:
+      - ${CANOPY_DATA_ROOT:-/srv/vectrim/canopy-data}:/data
+    networks:
+      vectrim:
+        aliases:
+          - canopy-api
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).read()"
+      interval: 20s
+      timeout: 8s
+      start_period: 20s
+      retries: 5
+
+  worker:
+    image: canopy-outliner-worker:${CANOPY_IMAGE_TAG:-local}
+    build:
+      context: ../..
+      dockerfile: workers/geometry/Dockerfile.digitalocean
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment: *canopy-environment
+    volumes:
+      - ${CANOPY_DATA_ROOT:-/srv/vectrim/canopy-data}:/data
+    networks:
+      - vectrim
+    depends_on:
+      api:
+        condition: service_healthy
+
+networks:
+  vectrim:
+    external: true
+    name: ${VECTRIM_NETWORK:-tudelu-vectrim_default}

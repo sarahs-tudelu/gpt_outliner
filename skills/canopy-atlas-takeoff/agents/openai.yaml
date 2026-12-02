@@ -1,0 +1,4 @@
+interface:
+  display_name: "Canopy Atlas Takeoff"
+  short_description: "Evidence-led canopy matching and scaled PDF takeoff"
+  default_prompt: "Use $canopy-atlas-takeoff to analyze my drawing set and review each canopy's source-linked dimensions."

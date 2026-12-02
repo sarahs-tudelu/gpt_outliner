@@ -1,0 +1,8 @@
+**
+!Dockerfile
+!pyproject.toml
+!README.md
+!canopy/
+!canopy/**
+canopy/**/__pycache__/
+canopy/**/*.pyc

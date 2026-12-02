@@ -1,0 +1,507 @@
+{
+  "aliases": {
+    "plan-latest-successful": "training/yolo/plan-v1-r17-lr2e4-20260922/inference/epoch_0012.pt",
+    "plan-r17-epoch12": "training/yolo/plan-v1-r17-lr2e4-20260922/inference/epoch_0012.pt",
+    "plan-r16-epoch6": "training/yolo/plan-v1-r16-reviewed-labels-20260922/inference/epoch_0006.pt",
+    "auto_latest": "training/yolo/elevation-v10-r6-unweighted-box-h100-20260916/output/checkpoints/epoch_0004.pt",
+    "production": "training/yolo/elevation-v10-r6-unweighted-box-h100-20260916/output/checkpoints/epoch_0004.pt",
+    "original-3-class": "training/yolo/checkpoints/runs/runpod-accuracy500-20260717t155257z-x-transfer-full-b4/model.pt",
+    "best-12-class": "training/yolo/checkpoints/runs/12-class-best-balanced-20260915-epoch12/model.pt",
+    "latest": "training/yolo/elevation-v10-r6-unweighted-box-h100-20260916/output/checkpoints/epoch_0004.pt",
+    "latest-candidate": "training/yolo/elevation-v10-r6-unweighted-box-h100-20260916/output/checkpoints/epoch_0004.pt",
+    "best": "training/yolo/checkpoints/runs/12-class-best-balanced-20260915-epoch12/model.pt",
+    "best-validated": "training/yolo/checkpoints/runs/12-class-best-balanced-20260915-epoch12/model.pt",
+    "latest-successful": "training/yolo/elevation-v10-r6-unweighted-box-h100-20260916/output/checkpoints/epoch_0004.pt"
+  },
+  "models": [
+    {
+      "key": "training/yolo/plan-v1-r17-lr2e4-20260922/inference/epoch_0012.pt",
+      "name": "9-class plan - R17 epoch 12 (review candidate; validation targets not met)",
+      "filename": "canopy-plan-r17-epoch12.pt",
+      "sha256": "f19bfa5ac1cf196c7cb87c06c9f35abe7923661a80c39cf3cce7007eb5c567e0",
+      "size": 91624113,
+      "run_name": "plan-v1-r17-lr2e4-20260922",
+      "family": "plan_v1",
+      "classes": ["projection_outline", "projecting_member", "column_symbol", "footing_symbol", "moment_flag", "keynote_tag", "slat_array", "grid_bubble", "callout_bubble"],
+      "source_key": "training/yolo/plan-v1-r17-lr2e4-20260922/output/checkpoints/epoch_0012.pt",
+      "source_sha256": "a6a5716dc2bbe4db177c53eb8ad83a4aae4d2442968243ccea5905eba5a02d02",
+      "metrics": {
+        "selection": "Latest verified successful nine-class plan run; EMA epoch 12, one-to-many maximum primary F2 profile",
+        "qualified": false,
+        "epoch": 12,
+        "precision": 0.12374581939799331,
+        "recall": 0.3592233009708738,
+        "f2": 0.26019690576652604,
+        "fixed_r16_profile_f2": 0.2145214521452145,
+        "independent_test_verified": false,
+        "composition_verified": false,
+        "note": "Saved validation profile metrics; localized production views require fresh evaluation. Unobserved projecting_member uses the retained 0.02 default, not the evaluator's suppressing 1.0 threshold."
+      },
+      "inference": {
+        "label": "R17 epoch 12 review profile; validation targets not met",
+        "confidence": 0.0005,
+        "class_confidence": {"projection_outline": 0.05, "projecting_member": 0.02, "column_symbol": 0.3, "footing_symbol": 0.02, "moment_flag": 0.02, "keynote_tag": 0.01, "slat_array": 0.3, "grid_bubble": 0.0005, "callout_bubble": 0.005},
+        "iou": 0.5,
+        "tile_merge_iou": 0.3,
+        "tile_merge_ios": 0.8,
+        "end2end": false,
+        "imgsz": 2560,
+        "tile_imgsz": 2560,
+        "tile_batch": 2,
+        "max_det": 500,
+        "render_dpi": 300,
+        "view_policy": "drawing_text_anchors_1280_2560_with_full_context_and_grid_fallback"
+      }
+    },
+    {
+      "key": "training/yolo/plan-v1-r16-reviewed-labels-20260922/inference/epoch_0006.pt",
+      "name": "9-class plan - R16 epoch 6 (review candidate; validation targets not met)",
+      "filename": "canopy-plan-r16-epoch6.pt",
+      "sha256": "6eb9e6b256626532f1b02dd2e8215b24ac3687d648f4f2946305f1c1a8b0d7af",
+      "size": 91624177,
+      "run_name": "plan-v1-r16-reviewed-labels-20260922",
+      "family": "plan_v1",
+      "classes": ["projection_outline", "projecting_member", "column_symbol", "footing_symbol", "moment_flag", "keynote_tag", "slat_array", "grid_bubble", "callout_bubble"],
+      "source_key": "training/yolo/plan-v1-r16-reviewed-labels-20260922/output/checkpoints/epoch_0006.pt",
+      "source_sha256": "51c23efb6e13f9a3242475c52b7afb52f9d4052b1e1fa2e21c9ce035490c3ec6",
+      "metrics": {
+        "selection": "Latest verified completed nine-class plan run; EMA epoch 6, one-to-many maximum primary F2 profile",
+        "qualified": false,
+        "epoch": 6,
+        "precision": 0.07875894988066826,
+        "recall": 0.32038834951456313,
+        "f2": 0.19855595667870038,
+        "independent_test_verified": false,
+        "composition_verified": false,
+        "note": "Saved benchmark profile metrics; localized production views require fresh evaluation. Unobserved projecting_member uses the retained 0.02 default, not the evaluator's suppressing 1.0 threshold."
+      },
+      "inference": {
+        "label": "R16 epoch 6 review profile; validation targets not met",
+        "confidence": 0.001,
+        "class_confidence": {"projection_outline": 0.1, "projecting_member": 0.02, "column_symbol": 0.15, "footing_symbol": 0.02, "moment_flag": 0.02, "keynote_tag": 0.1, "slat_array": 0.3, "grid_bubble": 0.001, "callout_bubble": 0.03},
+        "iou": 0.5,
+        "tile_merge_iou": 0.3,
+        "tile_merge_ios": 0.8,
+        "end2end": false,
+        "imgsz": 2560,
+        "tile_imgsz": 2560,
+        "tile_batch": 2,
+        "max_det": 500,
+        "render_dpi": 300,
+        "view_policy": "drawing_text_anchors_1280_2560_with_full_context_and_grid_fallback"
+      }
+    },
+    {
+      "key": "training/yolo/elevation-v10-r6-unweighted-box-h100-20260916/output/checkpoints/epoch_0004.pt",
+      "name": "12-class - Latest successful run (Sep 16, epoch 4)",
+      "filename": "canopy-latest-12-class.pt",
+      "sha256": "226d47bc46a8fb885d2a5f48141881202c42dea3d0d03c7b37e8dba3933564a8",
+      "size": 45212709,
+      "run_name": "elevation-v10-r6-unweighted-box-h100-20260916",
+      "classes": [
+        "canopy-deck",
+        "hangar-rod",
+        "bolt-connection",
+        "post",
+        "base_plate",
+        "grade_line",
+        "downspout",
+        "keynote_tag",
+        "slat_array",
+        "wall_attachment_section",
+        "grid_bubble",
+        "callout_bubble"
+      ],
+      "source_key": "training/yolo/elevation-v10-r6-unweighted-box-h100-20260916/output/checkpoints/epoch_0004.pt",
+      "metrics": {
+        "tp": 519,
+        "fp": 1394,
+        "fn": 293,
+        "by_class": {
+          "0": {
+            "tp": 128,
+            "fp": 374,
+            "fn": 63
+          },
+          "1": {
+            "tp": 166,
+            "fp": 481,
+            "fn": 153
+          },
+          "2": {
+            "tp": 216,
+            "fp": 281,
+            "fn": 28
+          },
+          "3": {
+            "tp": 5,
+            "fp": 121,
+            "fn": 19
+          },
+          "4": {
+            "tp": 1,
+            "fp": 135,
+            "fn": 0
+          },
+          "5": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 4
+          },
+          "6": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 11
+          },
+          "7": {
+            "tp": 1653,
+            "fp": 600,
+            "fn": 84
+          },
+          "8": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 5
+          },
+          "9": {
+            "tp": 3,
+            "fp": 2,
+            "fn": 21
+          },
+          "10": {
+            "tp": 244,
+            "fp": 65,
+            "fn": 7
+          },
+          "11": {
+            "tp": 351,
+            "fp": 116,
+            "fn": 8
+          }
+        },
+        "precision": 0.2713016204913748,
+        "recall": 0.6391625615763546,
+        "f2": 0.5028095330362332,
+        "per_class": {
+          "canopy-deck": {
+            "tp": 128,
+            "fp": 374,
+            "fn": 63,
+            "precision": 0.2549800796812749,
+            "recall": 0.6701570680628273,
+            "f2": 0.5055292259083728,
+            "ground_truth_instances": 191,
+            "metric_status": "observed"
+          },
+          "hangar-rod": {
+            "tp": 166,
+            "fp": 481,
+            "fn": 153,
+            "precision": 0.25656877897990726,
+            "recall": 0.5203761755485894,
+            "f2": 0.4316172646905877,
+            "ground_truth_instances": 319,
+            "metric_status": "observed"
+          },
+          "bolt-connection": {
+            "tp": 216,
+            "fp": 281,
+            "fn": 28,
+            "precision": 0.4346076458752515,
+            "recall": 0.8852459016393442,
+            "f2": 0.7331975560081466,
+            "ground_truth_instances": 244,
+            "metric_status": "observed"
+          },
+          "post": {
+            "tp": 5,
+            "fp": 121,
+            "fn": 19,
+            "precision": 0.03968253968253968,
+            "recall": 0.20833333333333334,
+            "f2": 0.1126126126126126,
+            "ground_truth_instances": 24,
+            "metric_status": "observed"
+          },
+          "base_plate": {
+            "tp": 1,
+            "fp": 135,
+            "fn": 0,
+            "precision": 0.007352941176470588,
+            "recall": 1.0,
+            "f2": 0.03571428571428572,
+            "ground_truth_instances": 1,
+            "metric_status": "observed"
+          },
+          "grade_line": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 4,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f2": 0.0,
+            "ground_truth_instances": 4,
+            "metric_status": "observed"
+          },
+          "downspout": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 11,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f2": 0.0,
+            "ground_truth_instances": 11,
+            "metric_status": "observed"
+          },
+          "keynote_tag": {
+            "tp": 1653,
+            "fp": 600,
+            "fn": 84,
+            "precision": 0.7336884154460719,
+            "recall": 0.9516407599309153,
+            "f2": 0.8982719269644603,
+            "ground_truth_instances": 1737,
+            "metric_status": "observed"
+          },
+          "slat_array": {
+            "tp": 0,
+            "fp": 0,
+            "fn": 5,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f2": 0.0,
+            "ground_truth_instances": 5,
+            "metric_status": "observed"
+          },
+          "wall_attachment_section": {
+            "tp": 3,
+            "fp": 2,
+            "fn": 21,
+            "precision": 0.6,
+            "recall": 0.125,
+            "f2": 0.1485148514851485,
+            "ground_truth_instances": 24,
+            "metric_status": "observed"
+          },
+          "grid_bubble": {
+            "tp": 244,
+            "fp": 65,
+            "fn": 7,
+            "precision": 0.7896440129449838,
+            "recall": 0.9721115537848606,
+            "f2": 0.9291698400609292,
+            "ground_truth_instances": 251,
+            "metric_status": "observed"
+          },
+          "callout_bubble": {
+            "tp": 351,
+            "fp": 116,
+            "fn": 8,
+            "precision": 0.7516059957173448,
+            "recall": 0.9777158774373259,
+            "f2": 0.9222280609563847,
+            "ground_truth_instances": 359,
+            "metric_status": "observed"
+          }
+        },
+        "metric_class_names": [
+          "canopy-deck",
+          "hangar-rod",
+          "bolt-connection",
+          "post",
+          "base_plate",
+          "grade_line",
+          "slat_array",
+          "wall_attachment_section"
+        ],
+        "aggregate_scope": "selected_classes",
+        "all_classes": {
+          "tp": 2767,
+          "fp": 2175,
+          "fn": 403,
+          "precision": 0.5598947794415217,
+          "recall": 0.8728706624605678,
+          "f2": 0.7850981727386221
+        },
+        "epoch": 4,
+        "selection": "Selected epoch from most recent SUCCEEDED run",
+        "run_status": "SUCCEEDED",
+        "qualified": false,
+        "role_policy_version": "canopy-roles-v1"
+      },
+      "inference": {
+        "label": "Sep 16 v10 epoch 4 saved validation profile",
+        "confidence": 0.001,
+        "class_confidence": {
+          "canopy-deck": 0.075,
+          "hangar-rod": 0.03,
+          "bolt-connection": 0.01,
+          "post": 0.02,
+          "base_plate": 0.005,
+          "grade_line": 0.9,
+          "downspout": 0.9,
+          "keynote_tag": 0.0025,
+          "slat_array": 0.9,
+          "wall_attachment_section": 0.6,
+          "grid_bubble": 0.9,
+          "callout_bubble": 0.6
+        },
+        "iou": 0.5,
+        "tile_merge_iou": 0.3,
+        "tile_merge_ios": 0.8,
+        "class_page_nms": {
+          "canopy-deck": {
+            "iou": 0.5,
+            "ios": null
+          },
+          "hangar-rod": {
+            "iou": 0.9,
+            "ios": null
+          }
+        },
+        "end2end": false,
+        "imgsz": 2560,
+        "tile_imgsz": 2560,
+        "max_det": 500
+      },
+      "family": "elevation_v2"
+    },
+    {
+      "key": "training/yolo/checkpoints/runs/12-class-best-balanced-20260915-epoch12/model.pt",
+      "name": "12-class - Best campaign checkpoint (epoch 12)",
+      "filename": "canopy-12-class.pt",
+      "sha256": "7d50d5ed68db0d3641448f27f86eb5f5a429f4bf2fc0488a088f4ded946cd03c",
+      "size": 45214251,
+      "run_name": "elevation-v4-features070-native-balanced-r3-resume-h200-20260915",
+      "classes": [
+        "canopy-deck",
+        "hangar-rod",
+        "bolt-connection",
+        "post",
+        "base_plate",
+        "grade_line",
+        "downspout",
+        "keynote_tag",
+        "slat_array",
+        "wall_attachment_section",
+        "grid_bubble",
+        "callout_bubble"
+      ],
+      "source_key": "training/yolo/elevation-v4-features070-native-balanced-r3-resume-h200-20260915/output/checkpoints/epoch_0012.pt",
+      "metrics": {
+        "selection": "Retained campaign winner; highest canopy-feature F2 among completed trials",
+        "qualified": false,
+        "epoch": 12,
+        "precision": 0.459214501510574,
+        "recall": 0.5547445255474452,
+        "f2": 0.5325858444288717,
+        "all_classes": {
+          "tp": 2698,
+          "fp": 1400,
+          "fn": 482,
+          "precision": 0.6583699365544168,
+          "recall": 0.8484276729559749,
+          "f2": 0.802116779640861
+        }
+      },
+      "inference": {
+        "label": "12-class epoch 12 saved validation profile",
+        "confidence": 0.001,
+        "class_confidence": {
+          "canopy-deck": 0.4,
+          "hangar-rod": 0.075,
+          "bolt-connection": 0.2,
+          "post": 0.075,
+          "base_plate": 0.9,
+          "grade_line": 0.9,
+          "downspout": 0.01,
+          "keynote_tag": 0.2,
+          "slat_array": 0.001,
+          "wall_attachment_section": 0.075,
+          "grid_bubble": 0.7,
+          "callout_bubble": 0.5
+        },
+        "iou": 0.7,
+        "tile_merge_iou": 0.3,
+        "tile_merge_ios": 0.8,
+        "class_page_nms": {
+          "hangar-rod": {
+            "iou": 0.5,
+            "ios": 0.95
+          }
+        },
+        "end2end": false,
+        "imgsz": 2560,
+        "tile_imgsz": 2560,
+        "max_det": 500
+      },
+      "family": "elevation_v2"
+    },
+    {
+      "key": "training/yolo/checkpoints/runs/runpod-accuracy500-20260717t155257z-x-transfer-full-b4/model.pt",
+      "name": "3-class - Original best model (July 2026)",
+      "filename": "canopy-3-class.pt",
+      "sha256": "cc1fb49e97baab36c4d660e38605449c427bc4b1205c976ddd1aff04086d2a15",
+      "size": 119089445,
+      "run_name": "canopy-acc500-20260717t155257z-x-transfer-full-b4",
+      "classes": [
+        "canopy-deck",
+        "hangar-rod",
+        "bolt-connection"
+      ],
+      "source_key": "training/yolo/checkpoints/runs/runpod-accuracy500-20260717t155257z-x-transfer-full-b4/model.pt",
+      "metrics": {
+        "tp": 100,
+        "fp": 31,
+        "fn": 26,
+        "precision": 0.7633587786259542,
+        "recall": 0.7936507936507936,
+        "f2": 0.7874015748031495,
+        "per_class": {
+          "canopy-deck": {
+            "precision": 0.6333333333333333,
+            "recall": 0.6551724137931034,
+            "f2": 0.6506849315068494
+          },
+          "hangar-rod": {
+            "precision": 0.696969696969697,
+            "recall": 0.8363636363636363,
+            "f2": 0.8041958041958043
+          },
+          "bolt-connection": {
+            "precision": 1.0,
+            "recall": 0.8333333333333334,
+            "f2": 0.8620689655172415
+          }
+        }
+      },
+      "inference": {
+        "label": "Max F2 validation (one-to-many)",
+        "confidence": 0.02,
+        "class_confidence": {
+          "canopy-deck": 0.15,
+          "hangar-rod": 0.02,
+          "bolt-connection": 0.3
+        },
+        "iou": 0.7,
+        "tile_merge_iou": 0.3,
+        "end2end": false,
+        "tile_merge_ios": 0.8,
+        "imgsz": 2560,
+        "tile_imgsz": 2560,
+        "max_det": 500
+      },
+      "family": "elevation_v2"
+    }
+  ],
+  "families": {
+    "elevation_v2": {
+      "default": "production",
+      "status": "published"
+    },
+    "plan_v1": {
+      "default": "plan-latest-successful",
+      "status": "integrated review candidate; completed R17 epoch 12, validation targets not met"
+    }
+  }
+}

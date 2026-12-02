@@ -1,0 +1,17 @@
+model_family: plan_v1
+task: detect
+format: ultralytics_yolo
+version: 6
+nc: 9
+names:
+  0: projection_outline
+  1: projecting_member
+  2: column_symbol
+  3: footing_symbol
+  4: moment_flag
+  5: keynote_tag
+  6: slat_array
+  7: grid_bubble
+  8: callout_bubble
+immutable_indices: [0, 1, 2, 3, 4]
+aliases: {}

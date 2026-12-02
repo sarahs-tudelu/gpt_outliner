@@ -1,0 +1,20 @@
+# Preserve the deployed extraction runtime; isolate Canopy's Python packages.
+ARG VECTRIM_IMAGE=public.ecr.aws/b3t3l7d5/tudelu/vectrim-runpod-worker:runpod-20260915-queue-recovery-v2
+FROM ${VECTRIM_IMAGE}
+RUN apt-get update && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m venv /opt/canopy-venv
+RUN /opt/canopy-venv/bin/pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cu128 \
+    torch==2.10.0 torchvision==0.25.0
+COPY backend/requirements.txt backend/requirements-vision.txt /opt/canopy/
+RUN /opt/canopy-venv/bin/pip install --no-cache-dir \
+    -r /opt/canopy/requirements.txt -r /opt/canopy/requirements-vision.txt
+COPY backend/app /opt/canopy/app
+COPY workers/runpod/handler.py workers/runpod/embedded_api.py /opt/canopy/
+COPY workers/runpod/vectrim_gpu_handler.py /opt/control-center-backend/vectrim_gpu_handler.py
+COPY .runpod-build/canopy-3-class.pt .runpod-build/canopy-12-class.pt /opt/canopy/model/weights/
+COPY .runpod-build/canopy-latest-12-class.pt .runpod-build/canopy-plan-r16-epoch6.pt .runpod-build/canopy-plan-r17-epoch12.pt /opt/canopy/model/weights/
+ENV YOLO_CONFIG_DIR=/tmp/ultralytics MPLCONFIGDIR=/tmp/matplotlib
+WORKDIR /opt/control-center-backend
+ENTRYPOINT []
+CMD ["python", "-u", "vectrim_gpu_handler.py"]

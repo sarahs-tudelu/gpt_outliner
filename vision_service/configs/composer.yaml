@@ -1,0 +1,76 @@
+version: 2.1
+evidence_tiers:
+  anchor:
+    - canopy_text_bound_to_projection
+    - resolved_keynote_tag
+    - rod_composition
+    - post_overhead_frame_composition
+    - slat_array
+    - wall_attachment_section
+    - outward_projection_dimension_string
+    - schedule_legend_canopy_row
+  # Plan-view graphic cues are projection detectors, not canopy detectors: the same
+  # dashed outline draws balconies, overhangs and soffits. They become canopy
+  # evidence only after an identity source below resolves them; alone they yield a
+  # projection_candidate that is reviewed and never counted.
+  resolved_anchor:
+    - projection_outline
+    - projecting_member
+  support:
+    - footing_symbol
+    - base_plate
+    - grade_line
+    - isolated_column_symbol
+    - generic_beam
+    - grid_bubble
+    - isolated_fastener
+flags:
+  outward_projection_dimension_string: weak_anchor
+  grid_bubble: registration_only
+  support_discovery_weight: 0
+cantilever_type_arbiters:
+  - wall_attachment_section
+  - plan_evidence
+legacy_class_migrations:
+  pin_connection: wall_attachment_section
+  moment_connection: wall_attachment_section
+open_frame_types:
+  - pergola
+  - trellis
+open_frame_requires_deck_detection: false
+keynote_grammar:
+  masterformat: '10 73 xx'
+  prefixes: ['AW-#', 'CAN-#']
+canopy_lexicon_additions: [PERGOLA, SHADE STRUCTURE]
+false_anchor_budget_per_100_sheets: 5
+plan_projection:
+  identity_required: true
+  unresolved_class: projection_candidate
+  unresolved_counted_as_canopy: false
+  identity_sources:
+    - canopy_text_bound_to_projection
+    - resolved_keynote_tag
+    - schedule_legend_canopy_row
+    - cross_view_callout
+    - cross_view_face
+  weak_identity_sources:
+    - type_prefix_prior
+    - cross_view_singleton
+  plan_evidence_classes: [projecting_member, moment_flag]
+  support_classes: [column_symbol, footing_symbol]
+  vetoes:
+    - balcony
+    - overhang
+    - soffit
+    - eave
+    - parapet
+    - planter
+    - roof above
+    - line of roof
+    - floor above
+    - mezzanine above
+    - stair above
+    - ramp above
+    - deck above
+  cross_view_join: document_level
+  invariant: plan_only_or_support_only_scene_yields_zero_canopies
