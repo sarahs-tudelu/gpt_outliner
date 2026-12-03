@@ -1,5 +1,6 @@
 import asyncio
 import json
+import re
 from typing import Literal
 
 from pydantic import Field
@@ -76,6 +77,26 @@ def select_pages(indexed, numbers):
     return [pages[number] for number in numbers]
 
 
+def annotate_references(evidence, references):
+    """Put the selectable number on the source row it identifies."""
+    index = {ref: number for number, ref in enumerate(references, start=1) if ref}
+    if not index:
+        return evidence
+    tokens = "|".join(re.escape(ref) for ref in sorted(index, key=len, reverse=True))
+    pattern = re.compile(r"(?<![\w/])(?:" + tokens + r")(?![\w/])")
+
+    def annotate(value):
+        if isinstance(value, str):
+            return pattern.sub(lambda match: f"REF[{index[match[0]]}]", value)
+        if isinstance(value, dict):
+            return {key: annotate(child) for key, child in value.items()}
+        if isinstance(value, list):
+            return [annotate(child) for child in value]
+        return value
+
+    return annotate(evidence)
+
+
 def resolve_record(request, references, result):
     def resolve(index):
         if not isinstance(index, int) or not 1 <= index <= len(references):
@@ -142,8 +163,7 @@ async def read_building_evidence(db, project_id, request, pages):
             {"page": page["number"], "sheet": page.get("sheet_code"), "text": page.get("text", "")[:16000]}
             for page in pages
         ],
-        "references": request.evidence,
-        "reference_index": {str(i): ref for i, ref in enumerate(references, start=1)},
+        "references": annotate_references(request.evidence, references),
     }
     try:
         async with asyncio.timeout(115):

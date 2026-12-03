@@ -63,12 +63,13 @@ def test_builder_building_evidence_is_typed_and_bound_to_the_saved_pdf(tmp_path,
         assert role == "building_evidence" and schema is reader.Openings
         assert payload["source_pages"][0]["page"] == 1
         assert images[-1] == {"type": "input_image", "image_url": "fixture"}
-        refs = {value: int(key) for key, value in payload["reference_index"].items()}
+        assert "REF[1] Window A\nREF[2] Wall" in payload["references"]["labels"]
+        assert "REF[7] Datum" in payload["references"]["labels"]
         return schema.model_validate({
-            "openings": [{"kind": "window", "perimeter": refs["1g3"], "mark": refs["1t6"], "tag": refs["1t13"],
-                "span": refs["1t14"], "levels": refs["1t15"], "datum": refs["1t20"]}],
-            "attachments": [{"work": 0, "scopeRef": refs["1t18"], "mark": refs["1t6"]},
-                {"work": 1, "scopeRef": 999, "mark": refs["1t6"]}],
+            "openings": [{"kind": "window", "perimeter": 2, "mark": 1, "tag": 3,
+                "span": 4, "levels": 5, "datum": 7}],
+            "attachments": [{"work": 0, "scopeRef": 6, "mark": 1},
+                {"work": 1, "scopeRef": 999, "mark": 1}],
         })
 
     monkeypatch.setattr(reader.Agents, "call", answer)
