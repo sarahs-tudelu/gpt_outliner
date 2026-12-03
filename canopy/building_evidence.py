@@ -1,6 +1,5 @@
 import asyncio
 import json
-import re
 from typing import Literal
 
 from pydantic import Field
@@ -15,6 +14,7 @@ class BuildingEvidenceRequest(Record):
     version: Literal[1]
     kind: Literal["envelopes", "openings"]
     pages: list[int] = Field(min_length=1, max_length=8)
+    reference_ids: list[str] = Field(max_length=8000)
     evidence: dict
 
 
@@ -76,15 +76,6 @@ def select_pages(indexed, numbers):
     return [pages[number] for number in numbers]
 
 
-def reference_index(evidence):
-    # The model selects a number, then the producer emits the canonical ID.
-    # This avoids asking it to format opaque IDs alongside human descriptions.
-    inventory = json.dumps(evidence, ensure_ascii=False)
-    ids = re.findall(r"(?<![\w/])(?:[1-9]\d*[tg][1-9]\d*/)?[1-9]\d*[tg][1-9]\d*(?![\w/])", inventory)
-    targets = [row.get("target") for row in evidence.get("outlines", []) if isinstance(row, dict)]
-    return list(dict.fromkeys([*ids, *(target for target in targets if isinstance(target, str))]))
-
-
 def resolve_record(request, references, result):
     def resolve(index):
         if not isinstance(index, int) or not 1 <= index <= len(references):
@@ -143,7 +134,8 @@ async def read_building_evidence(db, project_id, request, pages):
     source = db.root / project_id / "source.pdf"
     images = []
     agents = Agents(db, project_id)
-    references = reference_index(request.evidence)
+    # The model selects a number. The service writes the canonical source ID.
+    references = list(dict.fromkeys(request.reference_ids))
     payload = {
         "task": request.kind,
         "source_pages": [

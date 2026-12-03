@@ -75,7 +75,8 @@ def test_builder_building_evidence_is_typed_and_bound_to_the_saved_pdf(tmp_path,
     with TestClient(module.app) as client:
         url = "/api/gpt/extractions/" + project_id + "/building-evidence"
         body = {"version": 1, "kind": "openings", "pages": [1],
-            "evidence": {"labels": "1t6 Window A, 1g3, 1t13, 1t14, 1t15, 1t18, 1t20"}}
+            "reference_ids": ["1t6", "1g3", "1t13", "1t14", "1t15", "1t18", "1t20"],
+            "evidence": {"labels": "1t6 Window A\n1g3 Wall\n1t13 Tag\n1t14 Width\n1t15 Levels\n1t18 Scope\n1t20 Datum"}}
         assert client.post(url, json=body).status_code == 401
         assert client.post(url, headers=headers, json={**body, "pages": [2]}).status_code == 422
         assert client.post(url, headers=headers, json={**body, "pages": [1, 1]}).status_code == 422
