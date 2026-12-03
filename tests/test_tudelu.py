@@ -46,6 +46,53 @@ def test_measurement_flags_survive_builder_conversion():
     assert row['audit_review']['status']=='needs_review'
 
 
+def test_builder_building_evidence_is_typed_and_bound_to_the_saved_pdf(tmp_path, monkeypatch):
+    module = importlib.import_module("canopy.app")
+    reader = importlib.import_module("canopy.building_evidence")
+    monkeypatch.setattr(module, "ledger", Ledger(tmp_path / "data"))
+    monkeypatch.setenv("CANOPY_BUILDER_TOKEN", "test-service-token")
+    headers = {"Authorization": "Bearer test-service-token"}
+    project_id = module.ledger.create("assembly.pdf", "digest")["id"]
+    module.ledger.put("pages", project_id, 1, {"number": 1, "architectural": True, "sheet_code": "A101",
+        "view_kinds": ["plan"], "text": "Ground floor openings"})
+    module.ledger.update(project_id, status="ready")
+    monkeypatch.setattr(reader, "run_pdf", fake_raster)
+    monkeypatch.setattr(reader, "image_content", lambda image: image)
+
+    async def answer(self, role, schema, payload, images):
+        assert role == "building_evidence" and schema is reader.Openings
+        assert payload["source_pages"][0]["page"] == 1
+        assert images[-1] == {"type": "input_image", "image_url": "fixture"}
+        refs = {value: int(key) for key, value in payload["reference_index"].items()}
+        return schema.model_validate({
+            "openings": [{"kind": "window", "perimeter": refs["1g3"], "mark": refs["1t6"], "tag": refs["1t13"],
+                "span": refs["1t14"], "levels": refs["1t15"], "datum": refs["1t20"]}],
+            "attachments": [{"work": 0, "scopeRef": refs["1t18"], "mark": refs["1t6"]},
+                {"work": 1, "scopeRef": 999, "mark": refs["1t6"]}],
+        })
+
+    monkeypatch.setattr(reader.Agents, "call", answer)
+    with TestClient(module.app) as client:
+        url = "/api/gpt/extractions/" + project_id + "/building-evidence"
+        body = {"version": 1, "kind": "openings", "pages": [1],
+            "evidence": {"labels": "1t6 Window A, 1g3, 1t13, 1t14, 1t15, 1t18, 1t20"}}
+        assert client.post(url, json=body).status_code == 401
+        assert client.post(url, headers=headers, json={**body, "pages": [2]}).status_code == 422
+        assert client.post(url, headers=headers, json={**body, "pages": [1, 1]}).status_code == 422
+        assert client.post(url, headers=headers, json={**body, "version": 2}).status_code == 422
+        response = client.post(url, headers=headers, json=body)
+        assert response.status_code == 200, response.text
+        record = response.json()
+        assert record["extraction_id"] == project_id and record["inspected_pages"] == [1]
+        assert record["openings"][0]["perimeter"] == "1g3"
+        assert record["attachments"] == [{"work": 0, "scopeRef": "1t18", "mark": "1t6"}]
+
+
+async def fake_raster(func, source, page, size):
+    assert source.name == "source.pdf" and page == 1
+    return {"type": "input_image", "image_url": "fixture"}
+
+
 def conversation_system(sid, product):
     width = dict(kind='width', method='printed', value_mm=5791.2, value_ft=19.0, page=2, sheet_code='A102', basis='Roof plan',
                  start=None, end=None, citation=dict(page=2, text='19\'-0"', box=dict(x0=.3, y0=.42, x1=.33, y1=.424)), scale=None)

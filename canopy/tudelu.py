@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, Header, HTTPException, Uploa
 from fastapi.responses import StreamingResponse
 from .tudelu_presenter import snapshot, summary_answer
 from .service_access import require_service
+from .building_evidence import BuildingEvidenceRequest, read_building_evidence, select_pages, validate_request_size
 
 
 def create_tudelu_router(get_db, upload, analyze, cancel, page_image, source, complete_measurements, prefix='/api/tudelu', vision_default=False):
@@ -52,6 +53,21 @@ def create_tudelu_router(get_db, upload, analyze, cancel, page_image, source, co
     @router.get('/extractions/{pid}')
     def extraction(pid: str):
         return state(pid)
+
+    @router.post('/extractions/{pid}/building-evidence')
+    async def building_evidence(pid: str, request: BuildingEvidenceRequest):
+        state(pid)
+        db = get_db()
+        try:
+            validate_request_size(request)
+            pages = select_pages(db.rows('pages', pid), request.pages)
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
+        try:
+            return await read_building_evidence(db, pid, request, pages)
+        except Exception as error:
+            from .agents import safe_error
+            raise HTTPException(503, safe_error(error)) from None
 
     @router.get('/extractions/{pid}/browser-audit')
     def audit(pid: str):
