@@ -43,6 +43,7 @@ class TakeoffDimension(Record):
     calibration_start: Point | None
     calibration_end: Point | None
     basis: str
+    shared_scope: Citation | None = None
 
 
 class TakeoffView(Record):

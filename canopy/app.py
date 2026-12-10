@@ -25,6 +25,7 @@ from .measurement_confirmation import confirmation_state, save_confirmation
 from .feature_completion import FeatureCompleter
 from .service_access import authorized, remote_mode, router as access_router
 from .yolo_api import router as yolo_router
+from .scaled_evidence import measurements_with_warnings, shared_span_warnings
 
 ledger = Ledger(settings.data)
 jobs = {}
@@ -222,6 +223,13 @@ async def index_project(pid):
         ledger.update(pid, status='failed', stage='PDF indexing failed; original retained for retry', warnings=['PDF could not be indexed'])
 
 
+def systems_for_review(pid, project):
+    systems = current_rows('systems', pid, project)
+    warnings = shared_span_warnings(systems)
+    return [dict(s, measurement_review=confirmation_state(s), measurements=measurements_with_warnings(s, warnings))
+            for s in systems]
+
+
 @app.get('/api/projects/{pid}')
 def detail(pid: str):
     project = project_or_404(pid)
@@ -237,7 +245,7 @@ def detail(pid: str):
         elif event['kind'] == 'cache':
             usage['cache_hits'] += 1
     return dict(project=project, pages=pages, evidence=current_rows('evidence', pid, project),
-                systems=[dict(s, measurement_review=confirmation_state(s)) for s in current_rows('systems', pid, project)], events=events[-120:], usage=usage)
+                systems=systems_for_review(pid, project), events=events[-120:], usage=usage)
 
 
 @app.post('/api/projects/{pid}/analyze', status_code=202)
@@ -333,7 +341,7 @@ def source(pid: str):
 def export_json(pid: str):
     project = project_or_404(pid)
     payload = dict(schema_version=1, project=project, pages=ledger.rows('pages', pid),
-                   evidence=current_rows('evidence', pid, project), systems=[dict(s, measurement_review=confirmation_state(s)) for s in current_rows('systems', pid, project)], events=ledger.events(pid))
+                   evidence=current_rows('evidence', pid, project), systems=systems_for_review(pid, project), events=ledger.events(pid))
     return Response(json.dumps(payload, indent=2), media_type='application/json', headers={'Content-Disposition': 'attachment; filename="canopy-ledger.json"'})
 
 

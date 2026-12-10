@@ -28,6 +28,7 @@ from .document_tools import TOOL as INSPECT, VERSION as DOCUMENT_TOOLS, Document
 from .measure import DIMENSION, dimension_in, dimension_mm, distance, scale_ratio
 from .pdf import SCALE, image_content
 from .schemas import Takeoff, TakeoffReview
+from .scaled_evidence import CALIBRATION_QUALIFIER, QUANTITY, TYPICAL
 
 VERSION = 1
 FORMAT = type_to_text_format_param(Takeoff)  # the strict JSON schema the SDK would send for text_format=Takeoff
@@ -449,11 +450,15 @@ def check_dimension(kind, dim, pages):
         return claimed, [f'{name} is scaled without a cited scale, calibration span and endpoints']
     if scale['page'] != page['number']:
         return claimed, [f'{name}: the scale and the calibration dimension are on different pages']
+    if CALIBRATION_QUALIFIER.search(dim['source']['text']) or CALIBRATION_QUALIFIER.search(scale['text']):
+        return claimed, [f'{name}: an approximate, variable or not-to-scale reference cannot calibrate a scaled measurement']
     ratio = None
     for line in lines_at(page, scale['box']):
         for label in SCALE.finditer(line['text']):
             try:
                 ratio = scale_ratio(label.group())
+                if ratio and CALIBRATION_QUALIFIER.search(line['text']):
+                    return claimed, [f'{name}: the printed scale is marked approximate, variable or not to scale']
                 break
             except ValueError:
                 continue
@@ -465,8 +470,11 @@ def check_dimension(kind, dim, pages):
         known = None
     if not ratio:
         return claimed, [f'{name}: no usable printed scale in the PDF text at the cited place on page {page["number"]}']
-    if not known or not dimension_line(lines_at(page, dim['source']['box']), known):
+    calibration = dimension_line(lines_at(page, dim['source']['box']), known) if known else None
+    if not calibration:
         return claimed, [f'{name}: calibration dimension {dim["source"]["text"]!r} is not in the PDF text at the cited place']
+    if CALIBRATION_QUALIFIER.search(calibration['text']):
+        return claimed, [f'{name}: the printed calibration dimension is marked approximate, variable or not to scale']
     start, end, cal_start, cal_end = points
     calibrated = distance(cal_start, cal_end, page)*ratio*25.4/72
     if abs(calibrated-known)/known > .025:
@@ -477,6 +485,16 @@ def check_dimension(kind, dim, pages):
     if abs(measured-claimed)/claimed > .025:
         issues.append(f'{name}: the reported {dim["value"]} differs from the span between its endpoints (>2.5%)')
     return measured, issues
+
+
+def verified_shared_scope(citation, pages):
+    if not citation or not citation['text'].strip():
+        return None
+    pattern = tag_pattern(citation['text'])
+    for line in lines_at(pages.get(citation['page']) or {}, citation['box']):
+        if pattern.search(line['text']) and (TYPICAL.search(line['text']) or QUANTITY.search(line['text'])):
+            return dict(citation, text=line['text'], box=line['box'])
+    return None
 
 
 def systems_from(takeoff, pages, model):
@@ -510,6 +528,8 @@ def systems_from(takeoff, pages, model):
                      start=dim['start'] if scaled else None, end=dim['end'] if scaled else None,
                      scale=dict(label=dim['scale']['text'], verification=f'Calibrated against {dim["source"]["text"]}') if scaled and dim.get('scale') else None,
                      status='measured' if value and not problems else 'unverified', issues=problems)
+            if scaled and (scope := verified_shared_scope(dim.get('shared_scope'), pages)):
+                m['shared_scope'] = scope
             measurements.append(m)
             dimensions[kind] = m if value else None
             issues += problems

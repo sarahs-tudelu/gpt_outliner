@@ -2,9 +2,10 @@
 import hashlib
 import json
 from .measurement_confirmation import confirmation_state
+from .scaled_evidence import measurements_with_warnings, shared_span_warnings
 
 
-def canopy_record(system, pid):
+def canopy_record(system, pid, span_warnings=None):
     dimensions = {}
     for axis, value in system.get('dimensions', {}).items():
         if not value:
@@ -36,7 +37,7 @@ def canopy_record(system, pid):
                 feature_review={k: v for k, v in system.get('feature_review', {}).items() if k != 'source_features'},
                 audit_review=dict(status='verified' if verified else 'user_confirmed' if accepted else 'needs_review', evidence_key=key),
                 issues=system.get('issues', []), occurrences=system.get('occurrences', []),
-                outlines=system.get('outlines', []), measurements=system.get('measurements', []),
+                outlines=system.get('outlines', []), measurements=measurements_with_warnings(system, span_warnings or {}),
                 aliases=system.get('aliases', []))
 
 
@@ -53,7 +54,8 @@ def snapshot(db, pid):
         if s not in systems:
             other_products[s.get('product', 'canopy')] = other_products.get(s.get('product', 'canopy'), 0) + 1
     pages = db.rows('pages', pid)
-    rows = [canopy_record(s, pid) for s in systems]
+    span_warnings = shared_span_warnings(found)
+    rows = [canopy_record(s, pid, span_warnings) for s in systems]
     active = project['status'] in ('running', 'indexing')
     ended = project['status'] in ('complete', 'partial')
     warnings = project.get('warnings', [])

@@ -268,3 +268,53 @@ def test_pergola_records_carry_height_and_posts_and_spacing_is_optional():
     system, = systems_from(dict(canopies=[c], excluded=[], warnings=[]), pages, 'gpt-6-astra')
     assert 'height' not in system['dimensions'] and system['post_count'] is None
     assert not any('Height' in i or 'Post' in i for i in system['issues'])
+
+def scaled_width(calibration):
+    scale = SCALED_PAGE['lines'][0]
+    return dim('6\'-4"', 'scaled', cite(calibration['text'], 5, calibration), scale=cite(scale['text'], 5, scale),
+               calibration_start=dict(x=.1, y=.5), calibration_end=dict(x=.35, y=.5),
+               start=dict(x=.4, y=.3), end=dict(x=.4+114/720, y=.3))
+
+
+@pytest.mark.parametrize('qualifier', ['APPROX', '± 1"', 'VARIES', 'NTS', 'N.T.S.'])
+def test_inexact_calibration_is_rejected_in_both_the_citation_and_original_label(qualifier):
+    unlabeled = SCALED_PAGE['lines'][1]
+    labeled = dict(unlabeled, text=f"{unlabeled['text']} {qualifier}")
+    pages = {5: dict(SCALED_PAGE, lines=[SCALED_PAGE['lines'][0], labeled])}
+    _, issues = check_dimension('width', scaled_width(labeled), pages)
+    assert 'cannot calibrate' in issues[0]
+    _, issues = check_dimension('width', scaled_width(unlabeled), pages)
+    assert 'printed calibration dimension is marked' in issues[0]
+
+
+def test_shared_endpoints_warn_without_changing_readiness_or_confirmation():
+    from copy import deepcopy
+    from canopy.scaled_evidence import measurements_with_warnings, shared_span_warnings
+    from canopy.measurement_confirmation import evidence_key
+
+    shared_note = line('TYP. FOR THESE TWO CANOPIES', .8, .8)
+    page = dict(SCALED_PAGE, lines=[*SCALED_PAGE['lines'], shared_note])
+    first, pages = pergola(product='canopy', height=None, posts=None)
+    first['projection'] = scaled_width(page['lines'][1])
+    second = deepcopy(first)
+    second['name'] = 'Second canopy'
+    second['projection']['start'], second['projection']['end'] = second['projection']['end'], second['projection']['start']
+    pages[5] = page
+    takeoff = dict(canopies=[first, second])
+    systems = systems_from(takeoff, pages, 'gpt-6.1-sol')
+    before = [evidence_key(s) for s in systems]
+    warnings = shared_span_warnings(systems)
+    for system in systems:
+        flagged = next(m for m in measurements_with_warnings(system, warnings) if m['kind'] == 'projection')
+        assert flagged['warnings'][0]['code'] == 'shared_scaled_span'
+        assert flagged['warnings'][0]['system_count'] == 2
+        assert flagged['status'] == 'measured' and flagged['issues'] == []
+        assert system['review_status'] == 'ready'
+    assert [evidence_key(s) for s in systems] == before
+
+    first['projection']['shared_scope'] = cite(shared_note['text'], 5, shared_note)
+    # Only the first system has real evidence; a fabricated or missing citation cannot suppress the alert.
+    second['projection']['shared_scope'] = cite('TYP. FOR ALL CANOPIES', 5, shared_note)
+    assert shared_span_warnings(systems_from(takeoff, pages, 'gpt-6.1-sol'))
+    second['projection']['shared_scope'] = first['projection']['shared_scope']
+    assert not shared_span_warnings(systems_from(takeoff, pages, 'gpt-6.1-sol'))
