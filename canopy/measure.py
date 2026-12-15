@@ -31,9 +31,11 @@ def dimension_mm(text):
     return result
 
 
-# A dimension with explicit units as the text layer prints it: 6' - 4", 8", 1/2", 1200 mm.
-DIMENSION = re.compile(r"\d+(?:\.\d+)?\s*['′’]\s*-?\s*\d+(?:\.\d+)?(?:[\s-]+\d+/\d+)?\s*[\"″”]|\d+(?:\.\d+)?\s*['′’]"
-                       r"|\d+(?:\.\d+)?(?:[\s-]+\d+/\d+)?\s*[\"″”]|\d+/\d+\s*[\"″”]|\d+(?:\.\d+)?\s*(?:mm|cm|m)\b")
+# Match the same explicit units accepted by dimension_mm, longest forms first.
+DIMENSION = re.compile(r"\d+(?:\.\d+)?\s*(?:['′’]|(?:feet|foot|ft)\b)\s*-?\s*\d+(?:\.\d+)?(?:[\s-]+\d+/\d+)?\s*(?:[\"″”]|(?:inches|inch|in)\b)"
+                       r"|\d+(?:\.\d+)?\s*(?:['′’]|(?:feet|foot|ft)\b)"
+                       r"|\d+(?:\.\d+)?(?:[\s-]+\d+/\d+)?\s*(?:[\"″”]|(?:inches|inch|in)\b)"
+                       r"|\d+/\d+\s*(?:[\"″”]|(?:inches|inch|in)\b)|\d+(?:\.\d+)?\s*(?:mm|cm|m)\b", re.I)
 
 
 def dimension_in(text):

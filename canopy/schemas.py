@@ -62,6 +62,9 @@ class PostCount(Record):
 
 class TakeoffCanopy(Record):
     name: str
+    scope: Literal['proposed', 'existing', 'unknown'] = Field(default='unknown',
+        description='Proposed is requested new work. Existing is a retained structure to remain, not a new product. '
+                    'Use unknown when the drawings do not establish the work scope; explain it in notes.')
     # Tudelu sells canopies and pergolas; the Builder sends each drawing with one of them as its project type.
     product: Literal['canopy', 'pergola']
     canopy_type: Literal['hanger_rod', 'post_supported', 'cantilever', 'sunshade', 'awning', 'other', 'unknown']

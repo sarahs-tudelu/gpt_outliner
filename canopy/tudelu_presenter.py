@@ -28,6 +28,7 @@ def canopy_record(system, pid, span_warnings=None):
     key = hashlib.sha256(json.dumps(system, sort_keys=True).encode()).hexdigest()
     return dict(id=system['id'], name=system['id'], description=system['name'],
                 extraction_id=pid, provider='canopy-atlas', product=system.get('product', 'canopy'), canopy_type=system['canopy_type'],
+                scope=system.get('scope', 'unknown'),
                 post_count=system.get('post_count'), posts=system.get('posts'),
                 location=system['location'], orientation=system['orientation'], dimensions=dimensions,
                 page_number=next((o['page'] for o in system.get('occurrences', []) if o['kind']=='elevation'),
