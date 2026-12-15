@@ -43,7 +43,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title='Canopy Atlas', lifespan=lifespan)
-app.add_middleware(TrustedHostMiddleware, allowed_hosts=['*'] if remote_mode() else ['127.0.0.1', 'localhost', '[::1]', 'testserver'])
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=['*'] if remote_mode() else ['127.0.0.1', 'localhost', '[::1]', 'testserver', *filter(None, os.getenv('CANOPY_ALLOWED_HOSTS', '').split(','))])
 
 
 @app.middleware('http')
