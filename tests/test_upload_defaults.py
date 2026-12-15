@@ -159,3 +159,36 @@ def test_failed_remote_index_never_starts_takeoff(workspace, monkeypatch):
         project = module.ledger.project(pid)
         assert project['status'] == 'failed' and 'run_id' not in project
         assert not project['analysis_queued']
+
+
+@pytest.mark.parametrize('endpoint', ['/api/projects?reuse=true', '/api/tudelu/extractions', '/api/gpt/extractions'])
+@pytest.mark.parametrize('status', ['failed', 'interrupted', 'complete', 'partial', 'cancelled'])
+def test_reupload_retries_failed_saved_run_without_restarting_finished_work(workspace, monkeypatch, endpoint, status):
+    module, files = workspace
+    import canopy.pipeline as pipeline
+    entered = threading.Event()
+
+    async def takeoff(self):
+        entered.set()
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(pipeline.Pipeline, 'takeoff', takeoff)
+    headers = {'Authorization': 'Bearer test-token'}
+    opt_out = {'auto_analyze': 'false', 'browser_audit_on_upload': 'false'}
+    with TestClient(module.app) as client:
+        response = client.post(endpoint, files=files, data=opt_out, headers=headers)
+        assert response.status_code == 201, response.text
+        pid = module.ledger.projects()[0]['id']
+        module.ledger.update(pid, status=status, run_id='previous-run')
+        assert client.post(endpoint, files=files, data=opt_out, headers=headers).status_code == 201
+        assert module.ledger.project(pid)['status'] == status and not entered.is_set()
+        response = client.post(endpoint, files=files, headers=headers)
+        assert response.status_code == 201, response.text
+        assert len(module.ledger.projects()) == 1
+        if status in ('failed', 'interrupted'):
+            assert entered.wait(5)
+            assert module.ledger.project(pid)['status'] == 'running'
+            assert client.post(endpoint, files=files, headers=headers).status_code == 201
+            client.post(f'/api/projects/{pid}/cancel', headers=headers)
+        else:
+            assert module.ledger.project(pid)['status'] == status and not entered.is_set()

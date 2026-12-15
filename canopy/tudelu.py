@@ -28,7 +28,8 @@ def create_tudelu_router(get_db, upload, analyze, cancel, page_image, source, co
         # The adapter owns auto-start so project metadata and its audit opt-out apply first.
         p=await upload(file, reuse=True, model_ref=model_ref, vision_enabled=vision_enabled, auto_analyze=False)
         get_db().update(p['id'], project_type=project_type)
-        if browser_audit_on_upload!='false' and not p.get('run_id') and not p.get('analysis_queued') and p['status']!='running':
+        if (browser_audit_on_upload!='false' and not p.get('analysis_queued') and p['status']!='running'
+                and (not p.get('run_id') or p['status'] in ('failed', 'interrupted'))):
             await analyze(p['id'])
         return state(p['id'])
 

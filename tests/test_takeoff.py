@@ -318,3 +318,14 @@ def test_shared_endpoints_warn_without_changing_readiness_or_confirmation():
     assert shared_span_warnings(systems_from(takeoff, pages, 'gpt-6.1-sol'))
     second['projection']['shared_scope'] = first['projection']['shared_scope']
     assert not shared_span_warnings(systems_from(takeoff, pages, 'gpt-6.1-sol'))
+
+
+@pytest.mark.parametrize('text', ['75.5 in', '6 feet 3 1/2 inches', '6\'-3 1/2"'])
+def test_equivalent_explicit_units_pass_the_pdf_citation_check(text):
+    printed = line(text, .2, .3)
+    pages = {5: dict(SCALED_PAGE, lines=[printed])}
+    value, issues = check_dimension('width', dim('75.5 in', 'printed', cite(text, 5, printed)), pages)
+    assert value == pytest.approx(1917.7)
+    assert issues == []
+    _, issues = check_dimension('width', dim('76 in', 'printed', cite(text, 5, printed)), pages)
+    assert issues

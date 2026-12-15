@@ -44,6 +44,9 @@ def test_measurement_flags_survive_builder_conversion():
     assert row['page_number']==4 and row['issues']==['Variable projection']
     assert row['render_ready'] is False and row['completed'] is False
     assert row['audit_review']['status']=='needs_review'
+    assert row['scope']=='unknown'
+    system['scope']='existing'
+    assert canopy_record(system,'a'*32)['scope']=='existing'
 
 
 def conversation_system(sid, product):

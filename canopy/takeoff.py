@@ -541,6 +541,7 @@ def systems_from(takeoff, pages, model):
         if pergola and posts is None:
             issues.append('Post count is unresolved')
         systems.append(dict(id=sid, name=canopy['name'], location=canopy['location'], orientation='', product=canopy['product'],
+                            scope=canopy.get('scope', 'unknown'),
                             post_count=posts['count'] if posts else None, posts=posts,
                             canopy_type=canopy['canopy_type'], support=canopy['support'],
                             tag=canopy['tag'], mounting=canopy['mounting'], status='confirmed', match_basis=canopy['notes'],

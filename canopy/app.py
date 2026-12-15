@@ -158,7 +158,8 @@ async def upload(file: UploadFile = File(...), reuse: bool = False,
             previous=next((p for p in ledger.projects() if p['digest']==digest.hexdigest()
                            and p.get('vision_options') == vision_options),None)
             if previous:
-                if auto_analyze and not previous.get('run_id') and not previous.get('analysis_queued') and previous['status'] != 'running':
+                if (auto_analyze and not previous.get('analysis_queued') and previous['status'] != 'running'
+                        and (not previous.get('run_id') or previous['status'] in ('failed', 'interrupted'))):
                     await analyze(previous['id'])
                 return ledger.project(previous['id'])
         try:
