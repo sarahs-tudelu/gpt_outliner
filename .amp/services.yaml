@@ -1,0 +1,6 @@
+# No portal: in local mode Atlas only accepts localhost Host headers (canopy/app.py TrustedHostMiddleware),
+# so a portal hostname gets HTTP 400. Agents reach it on the orb at http://127.0.0.1:8767.
+services:
+  atlas:
+    command: .venv/bin/python -m uvicorn canopy.app:app --host 127.0.0.1 --port "$PORT" --workers 1
+    port: 8767

@@ -9,3 +9,5 @@ vision_service/model/weights/
 vision_service/.runpod-build/
 vision_service/data/
 vision_service/deploy/digitalocean/.env
+.amp/portals/
+.amp/in/

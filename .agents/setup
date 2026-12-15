@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Prepares a fresh Amp orb for Canopy Atlas: Tesseract OCR, a Python virtualenv in .venv
+# with the app and test dependencies, and .venv/bin on PATH for agent shells and services.
+# The YOLO service in vision_service/ is not installed; Atlas only calls it remotely.
+set -euo pipefail
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
+repo_root="$PWD"
+
+step() { printf '\n==> %s\n' "$*"; }
+timed() { local start=$SECONDS; "$@"; printf '    (%ss)\n' "$((SECONDS - start))"; }
+
+step "System packages"
+if ! command -v tesseract >/dev/null 2>&1; then
+  timed sudo apt-get update -qq
+  timed sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends tesseract-ocr
+else
+  echo "    tesseract already installed"
+fi
+
+step "uv"
+if ! command -v uv >/dev/null 2>&1; then
+  timed bash -c 'curl -LsSf --compressed https://astral.sh/uv/install.sh | sh'
+  export PATH="$HOME/.local/bin:$PATH"
+fi
+
+step "Python virtualenv"
+if [ ! -x .venv/bin/python ]; then
+  timed uv venv --quiet --python '>=3.11' .venv
+fi
+timed uv pip install --quiet --python .venv/bin/python -e '.[test]'
+
+step "PATH for agent shells and services"
+# Login shells read ~/.bash_profile (Amp creates it), so ~/.profile would be skipped.
+marker="# canopy-atlas virtualenv"
+if ! grep -Fqx "$marker" "$HOME/.bash_profile" 2>/dev/null; then
+  printf '\n%s\nexport PATH="%s/.venv/bin:$PATH"\n' "$marker" "$repo_root" >> "$HOME/.bash_profile"
+fi
+
+step "Done"
+.venv/bin/python --version
