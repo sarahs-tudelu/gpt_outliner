@@ -268,9 +268,9 @@ async def analyze(pid: str):
         ledger.update(pid, analysis_queued=False)
         if ledger.project(pid)['status'] in ('failed', 'cancelled'):
             return
+        # Feature completion runs only when a client asks for it (complete-measurements, or a Builder measurement
+        # review): run after every take-off, it repeated the backup review's work and kept Builder waiting.
         await Pipeline(ledger, pid).run()
-        if ledger.project(pid)['status'] in ('complete', 'partial'):
-            await FeatureCompleter(ledger, pid).run()
     task = asyncio.create_task(measure_and_complete())
     jobs[pid] = task
     return dict(status='running')
