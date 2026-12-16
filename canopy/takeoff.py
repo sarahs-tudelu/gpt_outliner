@@ -299,9 +299,14 @@ def merge_depictions(takeoff):
     return dict(takeoff, canopies=[c for c in canopies if not any(c is m for m in merged)])
 
 
+SCALED_NOTE = 'is scaled from the drawing, not printed; confirm it'
+
+
 def flagged(systems):
-    """Canopies the server could not accept in full: a required value missing or failing its check."""
-    return [(number, system) for number, system in enumerate(systems, 1) if system['issues']]
+    """Canopies the server could not accept in full: a required value missing or failing its check. A checked scaled value
+    only waits for a person, so it alone does not call the backup review."""
+    return [(number, system) for number, system in enumerate(systems, 1)
+            if any(not issue.endswith(SCALED_NOTE) for issue in system['issues'])]
 
 
 async def run_review(agents, ledger, pid, path, pages, digest, takeoff, systems):
@@ -617,6 +622,9 @@ def systems_from(takeoff, pages, model):
             measurements.append(m)
             dimensions[kind] = m if value else None
             issues += problems
+            if scaled and value and not problems:
+                # The scale check proves the arithmetic, not that the sheets give this value: a person confirms it.
+                issues.append(f'{kind.capitalize()} {dim["value"]} {SCALED_NOTE}')
         if dimensions.get('fascia') and dimensions.get('width'):
             fascia = dimensions['fascia']['value_mm']
             if fascia > 914.4 or fascia/dimensions['width']['value_mm'] > .25:

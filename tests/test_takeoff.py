@@ -360,7 +360,11 @@ def test_shared_endpoints_warn_without_changing_readiness_or_confirmation():
         assert flagged['warnings'][0]['code'] == 'shared_scaled_span'
         assert flagged['warnings'][0]['system_count'] == 2
         assert flagged['status'] == 'measured' and flagged['issues'] == []
-        assert system['review_status'] == 'ready'
+        # A scaled value is checked but not printed, so a person confirms it; the shared-span warning adds no issue.
+        assert system['issues'] == ['Projection 6\'-4" is scaled from the drawing, not printed; confirm it']
+        assert system['review_status'] == 'needs_review'
+    from canopy.takeoff import flagged
+    assert flagged(systems) == []  # the backup review cannot settle it, so it is not called
     assert [evidence_key(s) for s in systems] == before
 
     first['projection']['shared_scope'] = cite(shared_note['text'], 5, shared_note)
