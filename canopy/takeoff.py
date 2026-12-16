@@ -249,6 +249,53 @@ def expand_repeats(takeoff):
     return dict(takeoff, canopies=canopies)
 
 
+def dimension_value(dim):
+    try:
+        return dimension_mm(dim['value']) if dim else None
+    except ValueError:
+        return None
+
+
+def close(a, b):
+    return a is not None and b is not None and abs(a-b) <= max(152.4, .05*max(a, b))
+
+
+def merge_depictions(takeoff):
+    """An entry seen only in sections, elevations or details is usually a plan item drawn again. It joins the one plan
+    item of the same product and scope with its tag or, failing that, its depth (and width, either way round, when
+    given) within max(6 in, 5%). It adds its views, and a projection, height or post count the plan item lacks; never
+    its width or fascia. No match, or several, keeps it as its own entry."""
+    canopies = [copy.deepcopy(c) for c in takeoff['canopies']]
+    on_plan = [c for c in canopies if any(v['kind'] == 'plan' for v in c['views'])]
+    merged = []
+    for drawn in canopies:
+        if any(drawn is c for c in on_plan):
+            continue
+        # Existing work never merges into new work, or the reverse.
+        peers = [c for c in on_plan if c['product'] == drawn['product']
+                 and (c.get('scope') == 'existing') == (drawn.get('scope') == 'existing')]
+        tag = (drawn.get('tag') or '').strip().casefold()
+        matches, basis = [c for c in peers if tag and (c.get('tag') or '').strip().casefold() == tag], 'tag'
+        if not matches:
+            depth, width = dimension_value(drawn['projection']), dimension_value(drawn['width'])
+            matches, basis = [c for c in peers if depth and (
+                close(depth, dimension_value(c['projection'])) and (width is None or close(width, dimension_value(c['width'])))
+                or width is not None and close(depth, dimension_value(c['width'])) and close(width, dimension_value(c['projection'])))], 'size'
+        if len(matches) != 1:
+            continue
+        target = matches[0]
+        seen = {(v['page'], v['kind'], v['title']) for v in target['views']}
+        target['views'] += [v for v in drawn['views'] if (v['page'], v['kind'], v['title']) not in seen]
+        for field in ('projection', 'height', 'posts'):
+            if target.get(field) is None and drawn.get(field) is not None:
+                target[field] = drawn[field]
+        titles = '; '.join(v['title'] for v in drawn['views'])
+        target['notes'] = (target['notes'] + f' Also drawn in {titles}, matched by {basis}'
+                           + (' (inferred: that drawing does not name it).' if basis == 'size' else '.')).strip()
+        merged.append(drawn)
+    return dict(takeoff, canopies=[c for c in canopies if not any(c is m for m in merged)])
+
+
 def flagged(systems):
     """Canopies the server could not accept in full: a required value missing or failing its check."""
     return [(number, system) for number, system in enumerate(systems, 1) if system['issues']]

@@ -287,6 +287,30 @@ def test_a_repeated_installation_takes_its_types_values_and_keeps_its_own_locati
     assert 'Width is unresolved' in three['issues'] and 'Width is unresolved' in four['issues']
     assert first['width'] is not None and second['width'] is None  # the model's own result is left unchanged
 
+def test_a_canopy_drawn_only_in_a_section_joins_the_one_plan_canopy_it_shows():
+    def item(name, depth, width=None, kind='plan', tag=None, scope='proposed', fascia=None):
+        source = dict(page=9, text=depth, box=dict(x0=.1, y0=.1, x1=.2, y1=.2))
+        return dict(name=name, product='canopy', scope=scope, canopy_type='unknown', tag=tag, location='', mounting='building-mounted',
+                    support='', views=[dict(page=9, kind=kind, title=name, box=dict(x0=.1, y0=.1, x1=.2, y1=.2))],
+                    width=dim(width, 'printed', source) if width else None, projection=dim(depth, 'printed', source),
+                    fascia=dim(fascia, 'printed', source) if fascia else None, height=None, posts=None, spacing=None, notes='')
+    big, small = item('CPY-1', '10\'-0"', '10\'-6"', tag='CPY-1'), item('CPY-2', '2\'-0"', '3\'-4"', tag='CPY-2')
+    # 9'-8" is within 6 in of 10'-0"; the section's 3'-6" box depth is not the plan canopy's fascia.
+    section = item('Wall section C canopy', '9\'-8"', kind='section', fascia='3\'-6"')
+    merged = takeoff.merge_depictions(dict(canopies=[big, small, section], excluded=[], warnings=[]))['canopies']
+    assert [c['name'] for c in merged] == ['CPY-1', 'CPY-2']
+    assert [v['kind'] for v in merged[0]['views']] == ['plan', 'section'] and merged[0]['fascia'] is None
+    assert 'matched by size (inferred' in merged[0]['notes'] and big['views'][1:] == []  # the input is left unchanged
+    # Two plan canopies of that depth, existing work, or a depth far from every plan canopy: it stays its own entry.
+    twin = item('CPY-3', '10\'-0"', '6\'-0"')
+    for canopies in ([big, twin, section], [big, dict(section, scope='existing')], [small, section]):
+        assert len(takeoff.merge_depictions(dict(canopies=canopies, excluded=[], warnings=[]))['canopies']) == len(canopies)
+    # Its own tag beats size.
+    tagged = dict(section, tag='cpy-2')
+    merged = takeoff.merge_depictions(dict(canopies=[big, small, tagged], excluded=[], warnings=[]))['canopies']
+    assert len(merged) == 2 and 'matched by tag.' in merged[1]['notes']
+
+
 def scaled_width(calibration):
     scale = SCALED_PAGE['lines'][0]
     return dim('6\'-4"', 'scaled', cite(calibration['text'], 5, calibration), scale=cite(scale['text'], 5, scale),
