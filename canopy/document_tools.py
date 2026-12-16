@@ -24,22 +24,36 @@ class DocumentTools:
         regions = arguments.get('regions')
         if not isinstance(regions, list) or not 1 <= len(regions) <= 6:
             raise ValueError('Request between one and six regions')
-        result = []
         for region in regions:
             validated_bounds(region['bounds'])
-            key = json.dumps(region, sort_keys=True)
-            if seen is not None and key in seen:
+
+        async def evidence(region):
+            # The region's text and vectors and its crop are independent PDF jobs; the worker pool bounds how many run.
+            data, png = await asyncio.gather(run_pdf(read_region, self.path, region['page'], region['bounds'], 150, vectors),
+                                             run_pdf(render, self.path, region['page'], 2400, region['bounds']))
+            return [dict(type='input_text', text=json.dumps(compact_evidence(data,vectors),separators=(',',':'))), image_content(png)]
+
+        keys = [json.dumps(region, sort_keys=True) for region in regions]
+        # A region repeated in the conversation, or earlier in this call, is answered by reference.
+        known = set(seen) if seen is not None else set()
+        repeated = []
+        for key in keys:
+            repeated.append(seen is not None and key in known)
+            known.add(key)
+        missing = {str(vectors)+key: region for key, region, again in zip(keys, regions, repeated)
+                   if not again and str(vectors)+key not in self.cache}
+        fresh = dict(zip(missing, await asyncio.gather(*map(evidence, missing.values()))))
+        for key, value in fresh.items():
+            # Keep image memory bounded across large projects.
+            if len(self.cache) >= 24:
+                self.cache.pop(next(iter(self.cache)))
+            self.cache[key] = value
+        result = []
+        for key, again in zip(keys, repeated):
+            if again:
                 result.append(dict(type='input_text', text=f'This exact region is already in your conversation evidence: {key}. Reuse it.'))
                 continue
-            key = str(vectors)+key
-            if key not in self.cache:
-                data = await run_pdf(read_region, self.path, region['page'], region['bounds'], 150, vectors)
-                png = await run_pdf(render, self.path, region['page'], 2400, region['bounds'])
-                # Keep image memory bounded across large projects.
-                if len(self.cache) >= 24:
-                    self.cache.pop(next(iter(self.cache)))
-                self.cache[key] = [dict(type='input_text', text=json.dumps(compact_evidence(data,vectors),separators=(',',':'))), image_content(png)]
-            result.extend(self.cache[key])
+            result.extend(fresh.get(str(vectors)+key) or self.cache[str(vectors)+key])
             if seen is not None:
-                seen.add(json.dumps(region, sort_keys=True))
+                seen.add(key)
         return result

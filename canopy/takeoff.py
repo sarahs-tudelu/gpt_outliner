@@ -130,6 +130,16 @@ class Reader:
             return await self.tools.inspect(arguments, vectors=True, seen=self.seen)
         raise AgentError('Unsupported document tool')
 
+    async def call_all(self, calls):
+        """[(output, failed)] in call order. Independent calls from one turn run together; the PDF worker pool still bounds
+        rendering, so a turn's close-ups no longer wait for each other."""
+        async def one(name, arguments):
+            try:
+                return await self.call(name, json.loads(arguments) if isinstance(arguments, str) else arguments), False
+            except (ValueError, KeyError, TypeError, IndexError, RuntimeError):
+                return 'That request could not be served. Check the page number, bounds and arguments.', True
+        return await asyncio.gather(*(one(name, arguments) for name, arguments in calls))
+
 
 def overview(pages):
     """The conversation's starting point: a sheet index and every text-layer line naming a canopy-like term."""
@@ -331,11 +341,8 @@ async def openai_takeoff(agents, ledger, pid, reader, prompt, opening, model, ef
             history.append(dict(role='user', content=NUDGE))
             continue
         history.extend(wire(item) for item in response.output)
-        for call in calls:
-            try:
-                output = await reader.call(call.name, json.loads(call.arguments))
-            except (ValueError, KeyError, TypeError, IndexError, RuntimeError):
-                output = 'That request could not be served. Check the page number, bounds and arguments.'
+        outputs = await reader.call_all([(call.name, call.arguments) for call in calls])
+        for call, (output, _) in zip(calls, outputs):
             history.append(dict(type='function_call_output', call_id=call.call_id, output=output))
         ledger.event(pid, 'takeoff_tools', dict(message=f"Read {', '.join(c.name for c in calls)}", role=job.role, turn=turn))
     raise AgentError(f'{job.role}: tool budget exhausted without a result')
