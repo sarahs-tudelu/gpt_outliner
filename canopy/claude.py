@@ -131,13 +131,9 @@ async def claude_takeoff(agents, ledger, pid, reader, prompt, opening, model, ef
                 raise AgentError(f'{job.role}: missing or invalid structured result; no result accepted')
             messages.append(dict(role='user', content=[dict(type='text', text=problem or NUDGE)]))
             continue
-        results = []
-        for call in calls:
-            try:
-                output, error = await reader.call(call.name, call.input), False
-            except (ValueError, KeyError, TypeError, IndexError, RuntimeError):
-                output, error = 'That request could not be served. Check the page number, bounds and arguments.', True
-            results.append(dict(type='tool_result', tool_use_id=call.id, content=images.blocks(output), is_error=error))
+        outputs = await reader.call_all([(call.name, call.input) for call in calls])
+        results = [dict(type='tool_result', tool_use_id=call.id, content=images.blocks(output), is_error=error)
+                   for call, (output, error) in zip(calls, outputs)]
         messages.append(dict(role='user', content=results))
         ledger.event(pid, 'takeoff_tools', dict(message=f"Read {', '.join(c.name for c in calls)}", role=job.role, turn=turn))
     raise AgentError(f'{job.role}: tool budget exhausted without a result')

@@ -131,7 +131,7 @@ def test_confirm_message_runs_completion_and_streams_a_checked_result(tmp_path, 
         assert '1 of 1 systems are ready' in events[-1]['answer']['answer']
 
 
-def test_discovery_automatically_schedules_feature_completion(tmp_path, monkeypatch):
+def test_discovery_leaves_feature_completion_to_an_explicit_request(tmp_path, monkeypatch):
     import importlib
     from fastapi.testclient import TestClient
     app = importlib.import_module('canopy.app')
@@ -148,7 +148,8 @@ def test_discovery_automatically_schedules_feature_completion(tmp_path, monkeypa
     with TestClient(app.app) as client:
         assert client.post(f'/api/projects/{pid}/analyze', json={}).status_code == 202
         client.get('/api/health')
-    assert calls == [pid]
+    assert calls == []
+    assert db.project(pid)['status'] == 'partial'
 
 
 def test_credit_failure_streams_an_error_and_never_claims_confirmation(tmp_path, monkeypatch):

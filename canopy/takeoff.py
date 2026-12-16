@@ -130,6 +130,16 @@ class Reader:
             return await self.tools.inspect(arguments, vectors=True, seen=self.seen)
         raise AgentError('Unsupported document tool')
 
+    async def call_all(self, calls):
+        """[(output, failed)] in call order. Independent calls from one turn run together; the PDF worker pool still bounds
+        rendering, so a turn's close-ups no longer wait for each other."""
+        async def one(name, arguments):
+            try:
+                return await self.call(name, json.loads(arguments) if isinstance(arguments, str) else arguments), False
+            except (ValueError, KeyError, TypeError, IndexError, RuntimeError):
+                return 'That request could not be served. Check the page number, bounds and arguments.', True
+        return await asyncio.gather(*(one(name, arguments) for name, arguments in calls))
+
 
 def overview(pages):
     """The conversation's starting point: a sheet index and every text-layer line naming a canopy-like term."""
@@ -213,6 +223,30 @@ async def run_completion(agents, ledger, pid, path, pages, digest, *, schema, co
     if not validate or not validate(result):
         ledger.cache(key, result.model_dump())
     return result
+
+
+TYPE_FIELDS = KINDS + PERGOLA_KINDS + ('posts',)
+
+
+def expand_repeats(takeoff):
+    """Each entry with same_as gets the type values its entry left null, and the type's non-plan views, from the earlier
+    entry it names, so every installation is checked and reported in full. Plan views stay the entry's own: they locate it."""
+    canopies = [dict(c) for c in takeoff['canopies']]
+    for number, canopy in enumerate(canopies, 1):
+        source = canopy.get('same_as')
+        if not source or source >= number:
+            continue
+        root = canopies[source-1]
+        if root['product'] != canopy['product']:
+            continue
+        for field in TYPE_FIELDS:
+            if canopy.get(field) is None:
+                canopy[field] = copy.deepcopy(root.get(field))
+        own = {(v['page'], v['kind'], v['title']) for v in canopy['views']}
+        canopy['views'] = canopy['views'] + [copy.deepcopy(v) for v in root['views']
+                                             if v['kind'] != 'plan' and (v['page'], v['kind'], v['title']) not in own]
+        canopy['notes'] = (canopy['notes'] + f' Type values from C-{source:02d}.').strip()
+    return dict(takeoff, canopies=canopies)
 
 
 def flagged(systems):
@@ -331,11 +365,8 @@ async def openai_takeoff(agents, ledger, pid, reader, prompt, opening, model, ef
             history.append(dict(role='user', content=NUDGE))
             continue
         history.extend(wire(item) for item in response.output)
-        for call in calls:
-            try:
-                output = await reader.call(call.name, json.loads(call.arguments))
-            except (ValueError, KeyError, TypeError, IndexError, RuntimeError):
-                output = 'That request could not be served. Check the page number, bounds and arguments.'
+        outputs = await reader.call_all([(call.name, call.arguments) for call in calls])
+        for call, (output, _) in zip(calls, outputs):
             history.append(dict(type='function_call_output', call_id=call.call_id, output=output))
         ledger.event(pid, 'takeoff_tools', dict(message=f"Read {', '.join(c.name for c in calls)}", role=job.role, turn=turn))
     raise AgentError(f'{job.role}: tool budget exhausted without a result')

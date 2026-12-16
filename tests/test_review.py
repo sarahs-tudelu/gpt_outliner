@@ -120,9 +120,9 @@ def test_a_failed_review_keeps_the_first_pass_and_says_so(tmp_path, monkeypatch)
     assert roles == ['takeoff'] and db.rows('systems', pid)[0]['review_status'] == 'needs_review'
 
 
-def test_sol_is_the_default_and_astra_the_backup_reviewer():
+def test_sol_is_the_default_take_off_and_backup_reviewer():
     import os, subprocess, sys
     env = {k: v for k, v in os.environ.items() if not k.startswith(('CANOPY_TAKEOFF', 'CANOPY_QUESTION'))}
     code = 'import canopy.config as c; s = c.settings; print(s.takeoff_model, s.takeoff_effort, s.takeoff_review_model, s.question_model)'
     out = subprocess.run([sys.executable, '-c', code], env=env, capture_output=True, text=True, check=True)
-    assert out.stdout.split() == ['gpt-6.1-sol', 'xhigh', 'gpt-6-astra', 'gpt-6-luna']
+    assert out.stdout.split() == ['gpt-6.1-sol', 'high', 'gpt-6.1-sol', 'gpt-6-luna']

@@ -81,6 +81,10 @@ class TakeoffCanopy(Record):
     posts: PostCount | None
     spacing: TakeoffDimension | None
     notes: str
+    # A repeated installation of an identical type: the number of the earlier entry (first entry = 1) whose type values
+    # it shares. The server copies them into this entry (canopy/takeoff.py expand_repeats), so the model writes each
+    # type's citations once instead of once per installation.
+    same_as: int | None = Field(default=None, ge=1)
 
 
 class TakeoffExclusion(Record):
