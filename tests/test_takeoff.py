@@ -286,6 +286,12 @@ def test_a_repeated_installation_takes_its_types_values_and_keeps_its_own_locati
     assert [(o['kind'], o['title']) for o in two['occurrences']] == [('plan', 'Level 1 plan, bay 2'), ('elevation', 'Typical bay')]
     assert 'Width is unresolved' in three['issues'] and 'Width is unresolved' in four['issues']
     assert first['width'] is not None and second['width'] is None  # the model's own result is left unchanged
+    # A span scaled on the first installation's drawing is copied but not confirmed for the second.
+    scaled = dict(first['width'], method='scaled')
+    expanded = takeoff.expand_repeats(dict(canopies=[dict(first, width=scaled), second], excluded=[], warnings=[]))
+    copy = systems_from(expanded, pages, 'gpt-6.1-sol')[1]
+    assert copy['review_status'] == 'needs_review' and any('another installation' in i for i in copy['issues'])
+    assert copy['dimensions']['projection']['status'] == 'measured'
 
 def test_a_canopy_drawn_only_in_a_section_joins_the_one_plan_canopy_it_shows():
     def item(name, depth, width=None, kind='plan', tag=None, scope='proposed', fascia=None):

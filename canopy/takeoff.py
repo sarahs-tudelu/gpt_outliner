@@ -240,8 +240,11 @@ def expand_repeats(takeoff):
         if root['product'] != canopy['product']:
             continue
         for field in TYPE_FIELDS:
-            if canopy.get(field) is None:
-                canopy[field] = copy.deepcopy(root.get(field))
+            if canopy.get(field) is None and root.get(field) is not None:
+                canopy[field] = copy.deepcopy(root[field])
+                # A printed, schedule or level value states the type; a scaled span measures the one drawn installation.
+                if field != 'posts' and root[field].get('method') == 'scaled':
+                    canopy.setdefault('copied_scaled', []).append(field)
         own = {(v['page'], v['kind'], v['title']) for v in canopy['views']}
         canopy['views'] = canopy['views'] + [copy.deepcopy(v) for v in root['views']
                                              if v['kind'] != 'plan' and (v['page'], v['kind'], v['title']) not in own]
@@ -608,6 +611,9 @@ def systems_from(takeoff, pages, model):
                      status='measured' if value and not problems else 'unverified', issues=problems)
             if scaled and (scope := verified_shared_scope(dim.get('shared_scope'), pages)):
                 m['shared_scope'] = scope
+            if kind in canopy.get('copied_scaled', ()):
+                problems = problems + [f'{kind.capitalize()} was scaled on another installation\'s drawing; confirm it applies here']
+                m.update(status='unverified', issues=problems)
             measurements.append(m)
             dimensions[kind] = m if value else None
             issues += problems
