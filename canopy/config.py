@@ -17,15 +17,17 @@ class Settings:
     # server checks each citation against the PDF (canopy/takeoff.py). It replaced the staged page-worker pipeline, which
     # was removed on 2026-11-10 (on 2026-11-05 the conversation matched it on CFA Fishkill and self-storage at 24-38% of
     # its cost). gpt-6.1-sol since 2026-11-09: on the nine test sets it agreed with Astra on every value both gave, at
-    # about a fifth of the cost, but left more values for review. claude-... models also work (canopy/claude.py).
+    # about a fifth of the cost, but left more values for review. claude-... models also work (canopy/claude.py). Effort
+    # high since 2026-12-16: on six test sets it confirmed the same values as xhigh, 20-35% faster.
     takeoff_model: str = os.getenv('CANOPY_TAKEOFF_MODEL', 'gpt-6.1-sol').strip()
-    takeoff_effort: str = os.getenv('CANOPY_TAKEOFF_EFFORT', 'xhigh')
+    takeoff_effort: str = os.getenv('CANOPY_TAKEOFF_EFFORT', 'high')
     takeoff_rounds: int = max(4, min(80, int(os.getenv('CANOPY_TAKEOFF_ROUNDS', '40'))))
     takeoff_deadline: int = max(300, min(7200, int(os.getenv('CANOPY_TAKEOFF_DEADLINE_SECONDS', '2400'))))
     # Backup reviewer: when the first pass leaves values the server cannot confirm (missing, or failing a check), this
     # model gets only those values with the same tools, and its answers are kept only where they pass the same checks.
-    # It never replaces a value the server confirmed. Empty turns the review off.
-    takeoff_review_model: str = os.getenv('CANOPY_TAKEOFF_REVIEW_MODEL', 'gpt-6-astra').strip()
+    # It never replaces a value the server confirmed. Empty turns the review off. Sol since 2026-12-16: on four test sets it
+    # accepted exactly the values Astra did, at about a fifth of the cost.
+    takeoff_review_model: str = os.getenv('CANOPY_TAKEOFF_REVIEW_MODEL', 'gpt-6.1-sol').strip()
     takeoff_review_effort: str = os.getenv('CANOPY_TAKEOFF_REVIEW_EFFORT', 'xhigh')
     takeoff_review_rounds: int = max(2, min(40, int(os.getenv('CANOPY_TAKEOFF_REVIEW_ROUNDS', '20'))))
     takeoff_review_deadline: int = max(120, min(3600, int(os.getenv('CANOPY_TAKEOFF_REVIEW_DEADLINE_SECONDS', '1200'))))
