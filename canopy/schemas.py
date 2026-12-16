@@ -85,6 +85,9 @@ class TakeoffCanopy(Record):
     # it shares. The server copies them into this entry (canopy/takeoff.py expand_repeats), so the model writes each
     # type's citations once instead of once per installation.
     same_as: int | None = Field(default=None, ge=1)
+    # Connected roofs the drawings give different widths, depths or levels: each portion is its own entry, and all share
+    # this installation name. A portion is never merged into another item (canopy/takeoff.py merge_depictions).
+    portion_of: str | None = None
 
 
 class TakeoffExclusion(Record):

@@ -309,6 +309,9 @@ def test_a_canopy_drawn_only_in_a_section_joins_the_one_plan_canopy_it_shows():
     tagged = dict(section, tag='cpy-2')
     merged = takeoff.merge_depictions(dict(canopies=[big, small, tagged], excluded=[], warnings=[]))['canopies']
     assert len(merged) == 2 and 'matched by tag.' in merged[1]['notes']
+    # A portion of a connected installation is its own item, even when its depth matches a plan canopy.
+    portion = dict(section, portion_of='Alternate walkway')
+    assert len(takeoff.merge_depictions(dict(canopies=[big, small, portion], excluded=[], warnings=[]))['canopies']) == 3
 
 
 def scaled_width(calibration):

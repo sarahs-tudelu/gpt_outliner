@@ -269,10 +269,10 @@ def merge_depictions(takeoff):
     on_plan = [c for c in canopies if any(v['kind'] == 'plan' for v in c['views'])]
     merged = []
     for drawn in canopies:
-        if any(drawn is c for c in on_plan):
+        if any(drawn is c for c in on_plan) or drawn.get('portion_of'):
             continue
         # Existing work never merges into new work, or the reverse.
-        peers = [c for c in on_plan if c['product'] == drawn['product']
+        peers = [c for c in on_plan if c['product'] == drawn['product'] and not c.get('portion_of')
                  and (c.get('scope') == 'existing') == (drawn.get('scope') == 'existing')]
         tag = (drawn.get('tag') or '').strip().casefold()
         matches, basis = [c for c in peers if tag and (c.get('tag') or '').strip().casefold() == tag], 'tag'
@@ -619,7 +619,7 @@ def systems_from(takeoff, pages, model):
         if pergola and posts is None:
             issues.append('Post count is unresolved')
         systems.append(dict(id=sid, name=canopy['name'], location=canopy['location'], orientation='', product=canopy['product'],
-                            scope=canopy.get('scope', 'unknown'),
+                            scope=canopy.get('scope', 'unknown'), portion_of=canopy.get('portion_of'),
                             post_count=posts['count'] if posts else None, posts=posts,
                             canopy_type=canopy['canopy_type'], support=canopy['support'],
                             tag=canopy['tag'], mounting=canopy['mounting'], status='confirmed', match_basis=canopy['notes'],
