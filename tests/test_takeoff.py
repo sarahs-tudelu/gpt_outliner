@@ -269,6 +269,24 @@ def test_pergola_records_carry_height_and_posts_and_spacing_is_optional():
     assert 'height' not in system['dimensions'] and system['post_count'] is None
     assert not any('Height' in i or 'Post' in i for i in system['issues'])
 
+
+def test_a_repeated_installation_takes_its_types_values_and_keeps_its_own_location():
+    first, pages = pergola(views=[dict(page=9, kind='plan', title='Level 1 plan, bay 1', box=dict(x0=.2, y0=.3, x1=.4, y1=.5)),
+                                  dict(page=9, kind='elevation', title='Typical bay', box=dict(x0=.6, y0=.1, x1=.9, y1=.4))])
+    blank = dict(width=None, projection=None, fascia=None, height=None, posts=None, spacing=None, notes='')
+    own_plan = dict(page=9, kind='plan', title='Level 1 plan, bay 2', box=dict(x0=.4, y0=.3, x1=.6, y1=.5))
+    second = dict(first, **blank, name='Bay 2', views=[own_plan], same_as=1)
+    # A reference to itself or a later entry, or to another product, is not a repeat; it keeps its own (missing) values.
+    forward = dict(first, **blank, name='Bay 0', views=[own_plan], same_as=4)
+    canopy = dict(first, **blank, name='Canopy', product='canopy', views=[own_plan], same_as=1)
+    expanded = takeoff.expand_repeats(dict(canopies=[first, second, forward, canopy], excluded=[], warnings=[]))
+    one, two, three, four = systems_from(expanded, pages, 'gpt-6.1-sol')
+    assert two['dimensions']['width']['value_mm'] == pytest.approx(8229.6) and two['post_count'] == 6
+    assert two['issues'] == [] and two['review_status'] == 'ready'
+    assert [(o['kind'], o['title']) for o in two['occurrences']] == [('plan', 'Level 1 plan, bay 2'), ('elevation', 'Typical bay')]
+    assert 'Width is unresolved' in three['issues'] and 'Width is unresolved' in four['issues']
+    assert first['width'] is not None and second['width'] is None  # the model's own result is left unchanged
+
 def scaled_width(calibration):
     scale = SCALED_PAGE['lines'][0]
     return dim('6\'-4"', 'scaled', cite(calibration['text'], 5, calibration), scale=cite(scale['text'], 5, scale),

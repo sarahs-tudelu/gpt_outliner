@@ -5,7 +5,7 @@ from uuid import uuid4
 
 from .agents import Agents, safe_error
 from .config import settings
-from .takeoff import flagged, mark_reviewed, merge_review, run_review, run_takeoff, systems_from
+from .takeoff import expand_repeats, flagged, mark_reviewed, merge_review, run_review, run_takeoff, systems_from
 from .vision import run_vision
 
 MODEL_NAMES = {'gpt-6.1-sol': 'Sol', 'gpt-6-astra': 'Astra', 'gpt-6-luna': 'Luna', 'claude-opus-5-5': 'Claude Opus', 'claude-sonnet-5-5': 'Claude Sonnet'}
@@ -38,7 +38,7 @@ class Pipeline:
         pages = self.db.rows('pages', self.pid)
         by_number, digest = {p['number']: p for p in pages}, self.db.project(self.pid).get('digest')
         result = await run_takeoff(self.agents, self.db, self.pid, self.path, pages, digest)
-        takeoff, warnings = result.model_dump(), list(result.warnings)
+        takeoff, warnings = expand_repeats(result.model_dump()), list(result.warnings)
         systems = systems_from(takeoff, by_number, settings.takeoff_model)
         open_items = flagged(systems)
         if open_items and settings.takeoff_review_model:

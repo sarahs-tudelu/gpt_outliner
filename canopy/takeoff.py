@@ -225,6 +225,30 @@ async def run_completion(agents, ledger, pid, path, pages, digest, *, schema, co
     return result
 
 
+TYPE_FIELDS = KINDS + PERGOLA_KINDS + ('posts',)
+
+
+def expand_repeats(takeoff):
+    """Each entry with same_as gets the type values its entry left null, and the type's non-plan views, from the earlier
+    entry it names, so every installation is checked and reported in full. Plan views stay the entry's own: they locate it."""
+    canopies = [dict(c) for c in takeoff['canopies']]
+    for number, canopy in enumerate(canopies, 1):
+        source = canopy.get('same_as')
+        if not source or source >= number:
+            continue
+        root = canopies[source-1]
+        if root['product'] != canopy['product']:
+            continue
+        for field in TYPE_FIELDS:
+            if canopy.get(field) is None:
+                canopy[field] = copy.deepcopy(root.get(field))
+        own = {(v['page'], v['kind'], v['title']) for v in canopy['views']}
+        canopy['views'] = canopy['views'] + [copy.deepcopy(v) for v in root['views']
+                                             if v['kind'] != 'plan' and (v['page'], v['kind'], v['title']) not in own]
+        canopy['notes'] = (canopy['notes'] + f' Type values from C-{source:02d}.').strip()
+    return dict(takeoff, canopies=canopies)
+
+
 def flagged(systems):
     """Canopies the server could not accept in full: a required value missing or failing its check."""
     return [(number, system) for number, system in enumerate(systems, 1) if system['issues']]
